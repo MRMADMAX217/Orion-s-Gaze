@@ -6,11 +6,13 @@ import time
 import streamlit as st
 from dotenv import load_dotenv
 
-from langchain.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.embeddings import HuggingFaceEmbeddings
-from langchain.indexes import VectorstoreIndexCreator
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_community.embeddings import HuggingFaceEmbeddings
+# from langchain.indexes import VectorstoreIndexCreator
 from langchain_google_genai import ChatGoogleGenerativeAI,GoogleGenerativeAI
+from langchain_community.vectorstores import FAISS
+# from langchain.schema import Document
 
 # ------------------------- Setup -------------------------
 warnings.filterwarnings("ignore")
@@ -36,18 +38,30 @@ def load_document(uploaded_file):
     return docs
 
 
+# def create_vectorstore(docs):
+#     embed_model = HuggingFaceEmbeddings(
+#         model_name="thenlper/gte-small",
+#         model_kwargs={"device": "cpu"}
+#     )
+#     text_splitter = RecursiveCharacterTextSplitter(chunk_size=700, chunk_overlap=150)
+#     index = VectorstoreIndexCreator(
+#         embedding=embed_model,
+#         text_splitter=text_splitter
+#     ).from_documents(docs)
+#     return index.vectorstore
 def create_vectorstore(docs):
+    """Splits, embeds, and stores documents in a FAISS vectorstore."""
     embed_model = HuggingFaceEmbeddings(
         model_name="thenlper/gte-small",
         model_kwargs={"device": "cpu"}
     )
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=700, chunk_overlap=150)
-    index = VectorstoreIndexCreator(
-        embedding=embed_model,
-        text_splitter=text_splitter
-    ).from_documents(docs)
-    return index.vectorstore
 
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=700, chunk_overlap=150)
+    split_docs = text_splitter.split_documents(docs)
+
+    # Create a FAISS index from document chunks
+    vectorstore = FAISS.from_documents(split_docs, embed_model)
+    return vectorstore
 # ------------------------- Session Initialization -------------------------
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
